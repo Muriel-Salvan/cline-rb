@@ -1,3 +1,20 @@
+# [v2.3.4](https://github.com/Muriel-Salvan/cline-rb/compare/v2.3.3...v2.3.4) (2026-12-03 18:31:33)
+
+## Global changes
+### Patches
+
+* [chore(deps): bump development and runtime dependencies](https://github.com/Muriel-Salvan/cline-rb/commit/70cf529a18f0b378fabc60a19d04815ae390ee05)
+
+## Changes for deps
+### Patches
+
+* [chore(deps): bump development and runtime dependencies](https://github.com/Muriel-Salvan/cline-rb/commit/70cf529a18f0b378fabc60a19d04815ae390ee05)
+
+## Changes for test
+### Patches
+
+* [chore(deps): bump development and runtime dependencies](https://github.com/Muriel-Salvan/cline-rb/commit/70cf529a18f0b378fabc60a19d04815ae390ee05)
+
 # [v2.3.3](https://github.com/Muriel-Salvan/cline-rb/compare/v2.3.2...v2.3.3) (2026-11-05 13:58:16)
 
 ## Global changes
