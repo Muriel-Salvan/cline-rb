@@ -1,3 +1,9 @@
+# [v2.4.0](https://github.com/Muriel-Salvan/cline-rb/compare/v2.3.4...v2.4.0) (2026-12-23 18:54:09)
+
+### Features
+
+* [feat: add TrustedWorkspaces for trusted-workspaces.json](https://github.com/Muriel-Salvan/cline-rb/commit/563f3198f953f643431b20e81b3e0df56fec17e9)
+
 # [v2.3.4](https://github.com/Muriel-Salvan/cline-rb/compare/v2.3.3...v2.3.4) (2026-12-03 18:31:33)
 
 ## Global changes
