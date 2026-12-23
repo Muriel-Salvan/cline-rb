@@ -34,7 +34,7 @@ module Cline
     # Give access to the data getters.
     # Getters are nil-safe: they return nil when the data directory does not exist yet (instead of raising),
     # so that callers can wait for the data directory to appear (see the session monitor thread in Cline::Cli#task).
-    %i[global_settings global_state logs mcp_settings providers sessions tasks workspaces].each do |data_getter|
+    %i[global_settings global_state logs mcp_settings providers sessions tasks trusted_workspaces workspaces].each do |data_getter|
       define_method(data_getter) do |*args, **kwargs, &block|
         data&.public_send(data_getter, *args, **kwargs, &block)
       end

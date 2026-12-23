@@ -92,6 +92,14 @@ module Cline
       @tasks ||= Tasks.open(subpath('tasks'), cline_models:, create:)
     end
 
+    # Get trusted workspaces stored in this data directory
+    #
+    # @param create [Boolean] Should the data be created if it does not exist?
+    # @return [TrustedWorkspaces, nil] Trusted workspaces stored in this data directory, or nil if none
+    def trusted_workspaces(create: self.create)
+      @trusted_workspaces ||= TrustedWorkspaces.from_cline_data(dir, create:)
+    end
+
     # Get workspaces from this data directory
     #
     # @param create [Boolean] Should the data be created if it does not exist?
@@ -113,7 +121,8 @@ module Cline
         other.global_state == global_state &&
         other.mcp_settings == mcp_settings &&
         other.providers == providers &&
-        other.secrets == secrets
+        other.secrets == secrets &&
+        other.trusted_workspaces == trusted_workspaces
     end
   end
 end

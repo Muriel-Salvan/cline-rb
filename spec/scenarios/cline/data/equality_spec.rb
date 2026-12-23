@@ -22,7 +22,8 @@ describe Cline::Data, '#==' do
           }
         }
       },
-      logs: [{ timestamp: '2024-01-01T00:00:00Z', message: 'test log' }]
+      logs: [{ timestamp: '2024-01-01T00:00:00Z', message: 'test log' }],
+      trusted_workspaces: { trustedWorkspaces: ['/workspaces/my-workspace'] }
     }
   end
 
@@ -94,6 +95,14 @@ describe Cline::Data, '#==' do
   it 'returns false for different providers' do
     with_data(**common_data) do |data1|
       with_data(**common_data, providers: { version: 2 }) do |data2|
+        expect(data1).not_to eq(data2)
+      end
+    end
+  end
+
+  it 'returns false for different trusted workspaces' do
+    with_data(**common_data) do |data1|
+      with_data(**common_data, trusted_workspaces: { trustedWorkspaces: ['/workspaces/other'] }) do |data2|
         expect(data1).not_to eq(data2)
       end
     end

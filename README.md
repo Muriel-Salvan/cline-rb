@@ -80,6 +80,7 @@ Designed as a Ruby library (not a standalone CLI), **cline-rb** lets you build a
   - [`Cline::GlobalSettings` — global settings](#clineglobalsettings--global-settings)
   - [`Cline::McpSettings` — MCP server settings](#clinemcpsettings--mcp-server-settings)
   - [`Cline::Providers` — provider configurations](#clineproviders--provider-configurations)
+  - [`Cline::TrustedWorkspaces` — trusted workspaces](#clinetrustedworkspaces--trusted-workspaces)
   - [`Cline::Workspace` — workspace data](#clineworkspace--workspace-data)
   - [`Cline::Usage` — token usage statistics](#clineusage--token-usage-statistics)
   - [`Cline::Schema` — base JSON schema class](#clineschema--base-json-schema-class)
@@ -294,6 +295,7 @@ cli.interrupt  # kills the running Cline process tree
 * ⚙️ **Global state inspection** — Access auto-approval rules, browser/viewport settings, feature flags, model configurations, API provider settings, workspace roots, and toggle states.
 * 🔗 **MCP settings** — Read and write Model Context Protocol server configurations (type, URL, timeout, auto-approve tools).
 * 🧩 **Provider config** — Read provider entries with API keys, model IDs, reasoning settings, and token sources.
+* 🔒 **Trusted workspaces** — Read and write the list of trusted workspace folders stored in `settings/trusted-workspaces.json`.
 * 💾 **Cached model info** — Access cached model metadata (context windows, pricing, image/cache support, thinking config).
 * 📁 **Workspace settings** — Read per-workspace toggle states for skills, rules, and workflows.
 * 🔄 **Configuration merging** — `OverlayHash` provides a layered Hash interface combining global and project configs.
@@ -506,6 +508,7 @@ data = Cline::Config.global.data
 | `#secrets` | `Secrets` |
 | `#sessions` | `Sessions` |
 | `#tasks` | `Tasks` |
+| `#trusted_workspaces` | `TrustedWorkspaces` |
 | `#workspaces` | `Workspaces` |
 
 #### `Data.vscode`
@@ -749,6 +752,19 @@ providers.providers['anthropic'].token_source        #=> "manual"
 
 ---
 
+### `Cline::TrustedWorkspaces` — trusted workspaces
+
+```ruby
+trusted_workspaces = config.data.trusted_workspaces
+trusted_workspaces.trusted_workspaces.to_a    #=> ["c:\\workspaces", "f:\\my-project\\workspaces"]
+trusted_workspaces.trusted_workspaces << 'g:\\new-workspace'
+trusted_workspaces.save
+```
+
+[View source](https://github.com/Muriel-Salvan/cline-rb/blob/main/lib/cline/trusted_workspaces.rb)
+
+---
+
 ### `Cline::Workspace` — workspace data
 
 ```ruby
@@ -848,6 +864,7 @@ graph TD
         Data -->|JSON files| GV[GlobalState]
         Data -->|JSON files| ST[Secrets]
         Data -->|JSON files| PS[Providers]
+        Data -->|JSON files| TW[TrustedWorkspaces]
         Data -->|JSON files| MS[McpSettings]
         Data -->|directories| SS[Sessions]
         Data -->|directories| TS[Tasks]

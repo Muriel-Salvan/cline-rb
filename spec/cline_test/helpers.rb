@@ -16,6 +16,7 @@ module ClineTest
     include Skill
     include Task
     include TempDir
+    include TrustedWorkspaces
     include Workspace
   end
 end

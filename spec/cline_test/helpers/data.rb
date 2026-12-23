@@ -35,6 +35,7 @@ module ClineTest
       # @param tasks [Hash{String => Hash{Symbol => Object}}, nil] The tasks to create (key: name, value: data), or nil if none
       #   Tasks data is itself a hash that can describe the task with the following keys:
       #   * messages [Array<Hash>, nil] The messages to create, or nil if none
+      # @param trusted_workspaces [Hash, nil] The trusted workspaces file content, or nil if none
       # @param workspaces [Hash{String => Hash{Symbol => Object}}, nil] The workspaces to create (key: name, value: data), or nil if none
       #   Workspace data is itself a hash that can describe the workspace with the following keys:
       #   * settings [Hash, nil] The settings to create, or nil if none
@@ -49,6 +50,7 @@ module ClineTest
         secrets: nil,
         sessions: nil,
         tasks: nil,
+        trusted_workspaces: nil,
         workspaces: nil
       )
         File.write(File.join(data_dir, 'globalState.json'), JSON.dump(global_state)) if global_state
@@ -64,6 +66,10 @@ module ClineTest
         if providers
           FileUtils.mkdir_p(File.join(data_dir, 'settings'))
           File.write(File.join(data_dir, 'settings', 'providers.json'), JSON.dump(providers))
+        end
+        if trusted_workspaces
+          FileUtils.mkdir_p(File.join(data_dir, 'settings'))
+          File.write(File.join(data_dir, 'settings', 'trusted-workspaces.json'), JSON.dump(trusted_workspaces))
         end
         if workspaces
           workspaces_dir = File.join(data_dir, 'workspaces')

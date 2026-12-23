@@ -65,6 +65,16 @@ describe Cline::Config do
       end
     end
 
+    it 'delegates trusted_workspaces' do
+      with_config(
+        trusted_workspaces: {
+          trustedWorkspaces: ['/workspaces/my-workspace']
+        }
+      ) do |config|
+        expect(config.trusted_workspaces).to be config.data.trusted_workspaces
+      end
+    end
+
     it 'delegates workspaces' do
       with_config(
         workspaces: {
