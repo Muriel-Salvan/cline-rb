@@ -39,8 +39,7 @@ module Cline
       def cast(value)
         super
       rescue StandardError => e
-        # TODO: Make this a warn message when logger will be implemented properly
-        log_debug "!!! Cline: Unable to cast a #{value.class} into a #{name} (#{e.class}: #{e.message}). Raw value: #{value.to_s[0, 256]}"
+        logger.warn("Cline: Unable to cast a #{value.class} into a #{name} (#{e.class}: #{e.message}). Raw value: #{value.to_s[0, 256]}")
         instance = new
         instance.wrong_attributes = { '_raw' => value.to_s }
         instance
@@ -60,8 +59,7 @@ module Cline
         complete_hash_mapping
         instance = new
         unless hash.is_a?(Hash)
-          # TODO: Make this a warn message when logger will be implemented properly
-          log_debug "Cline: Unable to deserialize a #{name} from a #{hash.class}. Raw value: #{hash.to_s[0, 256]}"
+          logger.warn("Cline: Unable to deserialize a #{name} from a #{hash.class}. Raw value: #{hash.to_s[0, 256]}")
           instance.wrong_attributes = { '_raw' => hash.to_s }
           return instance
         end
@@ -77,8 +75,7 @@ module Cline
           begin
             set_attribute_from_hash(instance, mapping, value, *args, **kwargs)
           rescue StandardError => e
-            # TODO: Make this a warn message when logger will be implemented properly
-            log_debug "Cline: Unable to deserialize attribute #{key.inspect} of #{name} (#{e.class}: #{e.message}). Raw value: #{value.to_s[0, 256]}"
+            logger.warn("Cline: Unable to deserialize attribute #{key.inspect} of #{name} (#{e.class}: #{e.message}). Raw value: #{value.to_s[0, 256]}")
             wrong_attributes[mapping.attribute] = value
           end
         end

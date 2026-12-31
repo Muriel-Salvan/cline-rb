@@ -24,4 +24,11 @@ describe Cline::Config, '#cli' do
       ]
     end
   end
+
+  it 'passes the logger to the Cli instance' do
+    logger = ClineTest::CapturingLogger.new
+    with_config do |config|
+      expect(config.cli(logger:).logger).to be logger
+    end
+  end
 end

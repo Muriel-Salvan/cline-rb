@@ -20,14 +20,13 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'front_matter_parser', '~> 1.0'
   spec.add_dependency 'human_number', '~> 0.2'
   spec.add_dependency 'json', '~> 3.2'
+  spec.add_dependency 'logger', '~> 1.7'
   spec.add_dependency 'os', '~> 1.1'
   spec.add_dependency 'pty_compat', '~> 2.0'
   spec.add_dependency 'secret_string', '~> 1.1'
   spec.add_dependency 'shale', '~> 1.3'
   spec.add_dependency 'strings-ansi', '~> 0.2'
   spec.add_dependency 'sys-proctable', '~> 1.3'
-  # win32ole is needed for sys-proctable on Windows.
-  spec.add_dependency 'win32ole' if RUBY_PLATFORM.match?(/mingw|mswin|cygwin/)
   spec.add_dependency 'zeitwerk', '~> 2.8'
 
   spec.metadata['rubygems_mfa_required'] = 'true'

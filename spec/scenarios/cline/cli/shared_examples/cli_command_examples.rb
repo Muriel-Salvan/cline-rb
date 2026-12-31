@@ -86,38 +86,30 @@ shared_examples 'a cli command' do |opts|
     expect(result[:exit_status]).to eq 0
   end
 
-  it 'echoes stdout content to $stdout when stdout_echo is true' do
+  it 'echoes stdout content to the logger when stdout_echo is true' do
     mock_commands(
       ([opts[:expected_cli_command]] + opts[:expected_cli_args]).compact => {
         stdout: "Executing Cline CLI\nSuccess output line 1\nSuccess output line 2\n"
       }
     )
-    received_stdout = []
-    allow($stdout).to receive(:write) do |received_data|
-      received_stdout << Cline::Utils::Logger.sanitize_pty_output(received_data).gsub("\r\n", "\n")
-    end
+    # Make sure only the echoed output is logged
+    Cline.config.debug = false
     described_class.new(stdout_echo: true).public_send(opts[:name], *opts[:args])
-    expect(received_stdout.join).to include <<~EO_STDOUT.gsub("\r\n", "\n")
+    expect(
+      Cline::Utils::Logger.sanitize_pty_output(captured_logger.messages.join).gsub("\r\n", "\n")
+    ).to include <<~EO_STDOUT.gsub("\r\n", "\n")
       Executing Cline CLI
       Success output line 1
       Success output line 2
     EO_STDOUT
   end
 
-  it 'does not echo stdout content to $stdout when stdout_echo is false (default)' do
+  it 'does not echo stdout content when stdout_echo is false (default)' do
     mock_commands(([opts[:expected_cli_command]] + opts[:expected_cli_args]).compact => { stdout: "Executing Cline CLI\nSuccess\n" })
-    stdout_messages = []
-    allow($stdout).to receive(:write) do |message|
-      stdout_messages << message
-    end
+    # Make sure only the echoed output would be logged
+    Cline.config.debug = false
     described_class.new(stdout_echo: false).public_send(opts[:name], *opts[:args])
-    # Check that every call was only made for debug logs if any
-    expect(
-      stdout_messages.reject do |message|
-        message.start_with?('[CLINE DEBUG] - ') ||
-          message.start_with?('[CLINE TEST DEBUG] - ')
-      end
-    ).to be_empty
+    expect(captured_logger.messages).to be_empty
   end
 
   it 'raises UnexpectedExitStatusError when exit status is not expected' do

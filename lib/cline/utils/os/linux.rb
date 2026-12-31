@@ -20,7 +20,7 @@ module Cline
           Process.kill('TERM', pid)
         rescue Errno::ESRCH
           # Could be that the process naturally died before we interrupted it
-          log_debug "Process #{pid} was already killed"
+          logger.debug("Process #{pid} was already killed")
         end
 
         # @return [Array<String>] The Cline executable command line (can also have some arguments)

@@ -31,6 +31,7 @@ Designed as a Ruby library (not a standalone CLI), **cline-rb** lets you build a
   - [Prerequisites](#prerequisites)
   - [Installation](#installation)
   - [Configuration (optional)](#configuration-optional)
+    - [Using a custom logger](#using-a-custom-logger)
   - [Reading Cline data](#reading-cline-data)
   - [Running a Cline task](#running-a-cline-task)
     - [Running a task with a specific model](#running-a-task-with-a-specific-model)
@@ -48,7 +49,7 @@ Designed as a Ruby library (not a standalone CLI), **cline-rb** lets you build a
     - [`Cline::VERSION`](#clineversion)
   - [`Cline::Configuration` — gem configuration](#clineconfiguration--gem-configuration)
   - [`Cline::Cli` — CLI wrapper](#clinecli--cli-wrapper)
-    - [`Cli#initialize(stdout_echo: false, **kwargs)`](#cliinitializestdout_echo-false-kwargs)
+    - [`Cli#initialize(stdout_echo: false, logger: Cline.config.logger, **kwargs)`](#cliinitializestdout_echo-false-logger-clineconfiglogger-kwargs)
     - [`Cli#task(prompt, on_message: nil, on_question: nil, monitoring_interval_secs: 1, **kwargs)`](#clitaskprompt-on_message-nil-on_question-nil-monitoring_interval_secs-1-kwargs)
     - [`Cli#auth(**kwargs)`](#cliauthkwargs)
     - [`Cli#interrupt`](#cliinterrupt)
@@ -86,6 +87,7 @@ Designed as a Ruby library (not a standalone CLI), **cline-rb** lets you build a
   - [`Cline::Schema` — base JSON schema class](#clineschema--base-json-schema-class)
   - [`Cline::FileContent` — skill file content](#clinefilecontent--skill-file-content)
   - [`Cline::Utils::FileMonitor` — file change monitor](#clineutilsfilemonitor--file-change-monitor)
+  - [`Cline::Utils::Logger` — logging](#clineutilslogger--logging)
 - [Documentation](#documentation)
 - [How it works](#how-it-works)
   - [Architecture overview](#architecture-overview)
@@ -153,7 +155,29 @@ Enable debug logging to see CLI interactions:
 ```ruby
 Cline.configure do |config|
   config.debug = true
+  # Messages can also be sent to your own logger (see "Using a custom logger" below)
+  config.logger = MyFramework.logger
 end
+```
+
+#### Using a custom logger
+
+cline-rb logs its debug messages through a logger object (Ruby's standard `::Logger`, your framework's logger, …).
+
+A logger must respond to the standard Ruby Logger interface.
+
+By default messages are logged by a standard `::Logger` outputting on `$stdout`, whose level is set from `config.debug` (DEBUG when debug is activated, INFO otherwise).
+Setting `config.debug` sets the level of the logger currently configured, so it also works after `config.logger = ...`.
+
+```ruby
+# Global logger, for the whole process
+Cline.configure do |config|
+  config.debug = true
+  config.logger = MyFramework.logger
+end
+
+# Or a logger for a single CLI instance
+cli = Cline::Cli.new(logger: MyFramework.logger)
 ```
 
 ### Reading Cline data
@@ -305,7 +329,7 @@ cli.interrupt  # kills the running Cline process tree
 * 🛠️ **File change monitoring** — A background thread polls files at configurable intervals and fires callbacks on change — used across logs, sessions, tasks, and Cline data.
 * 🏗️ **Schema-driven JSON serialization** — Domain objects (via `Shale`) handle automatic camelCase↔snake_case mapping, preserve extra attributes, and support round-trip JSON serialization.
 * 💻 **Cross-platform** — OS-agnostic helpers for Linux and Windows (MinGW) covering executable paths, home directories, app data, and process tree management.
-* 🐞 **Debug support** — Configurable debug mode enables verbose PTY output logging, temporary directory snapshots, and ANSI-sanitized logs.
+* 🐞 **Debug support** — Configurable debug mode enables verbose PTY output logging, temporary directory snapshots, and ANSI-sanitized logs, and logs through a pluggable logger (defaults to `$stdout`).
 
 ## Public API
 
@@ -352,7 +376,8 @@ Cline::VERSION  #=> "0.1.0"
 
 | Attribute | Type | Description |
 |---|---|---|
-| `debug` | `Boolean` | Debug mode (defaults to `ENV['CLINE_DEBUG'] == '1'`) |
+| `debug` | `Boolean` | Debug mode (defaults to `ENV['CLINE_DEBUG'] == '1'`); sets the level of the configured logger (DEBUG when true, INFO when false) |
+| `logger` | `#debug`, `#<<`, `#level=` | Logger used to log messages (defaults to a standard Ruby `::Logger` outputting on `$stdout`) |
 | `temp_dir_root` | `String` | Debug temp directory root (default: `.cline-rb/tmp`) |
 
 [View source](https://github.com/Muriel-Salvan/cline-rb/blob/main/lib/cline/configuration.rb)
@@ -367,12 +392,14 @@ Wraps the Cline CLI process via PTY. Create an instance and use it to run tasks,
 cli = Cline::Cli.new(stdout_echo: true)
 ```
 
-#### `Cli#initialize(stdout_echo: false, **kwargs)`
+#### `Cli#initialize(stdout_echo: false, logger: Cline.config.logger, **kwargs)`
 
 Constructor. `kwargs` can include global options like `verbose`, `cwd`, or `config`.
+`logger` is the logger used by this instance (defaults to the logger configured in `Cline.config.logger`).
 
 ```ruby
 cli = Cline::Cli.new(stdout_echo: true, cwd: '/my/project')
+cli = Cline::Cli.new(stdout_echo: false, logger: Rails.logger, cwd: '/my/project')
 ```
 
 #### `Cli#task(prompt, on_message: nil, on_question: nil, monitoring_interval_secs: 1, **kwargs)`
@@ -464,10 +491,11 @@ config.data.sessions    #=> Cline::Sessions
 
 #### `Config#cli(**kwargs)`
 
-Create a `Cli` instance attached to this config.
+Create a `Cli` instance attached to this config. `logger:` and `stdout_echo:` are forwarded to `Cline::Cli.new`.
 
 ```ruby
 config.cli(stdout_echo: true).task('Hello')
+config.cli(stdout_echo: true, logger: Rails.logger).task('Hello')
 ```
 
 #### `Config#refresh!`
@@ -836,6 +864,34 @@ monitor.stop
 ```
 
 [View source](https://github.com/Muriel-Salvan/cline-rb/blob/main/lib/cline/utils/file_monitor.rb)
+
+---
+
+### `Cline::Utils::Logger` — logging
+
+Logging mixin used internally by cline-rb. It gives access to a logger for any object that includes or extends it.
+
+A **logger** is any object responding to the standard Ruby's Logger interface.
+
+Ruby's standard `::Logger` (and loggers built on it, like Rails' one) implement this interface.
+The logger is resolved this way:
+1. The object's own logger, when it has one (`@logger` instance variable).
+2. The cline-rb global logger (`Cline.config.logger`), which is a standard `::Logger` outputting on `$stdout` by default.
+
+Loggers are not validated: it is the responsibility of the users to provide a valid logger.
+
+| Method | Description |
+|---|---|
+| `Cline::Utils::Logger#logger` | The logger to use for this object: its own `@logger` if any, `Cline.config.logger` otherwise |
+| `Cline::Utils::Logger.sanitize_pty_output(pty_output, colored: false)` | Sanitize raw PTY output (ANSI/CSI/OSC escape codes) |
+
+```ruby
+# Any logger implementing the standard Logger interface can be used
+Cline.config.debug = true
+Cline.config.logger = Logger.new($stderr)
+```
+
+[View source](https://github.com/Muriel-Salvan/cline-rb/blob/main/lib/cline/utils/logger.rb)
 
 ## Documentation
 
