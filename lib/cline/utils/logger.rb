@@ -3,7 +3,18 @@ require 'strings/ansi'
 module Cline
   # Various internal utilities and helpers.
   module Utils
-    # Mixin adding some debug logging capabilities
+    # Mixin adding logging capabilities.
+    #
+    # A logger is any object responding to the standard Ruby ::Logger interface (Ruby's ::Logger,
+    # loggers built on it like Rails' one...).
+    #
+    # The logger to use is resolved this way:
+    # 1. The object's own logger, when it has one (its `@logger` instance variable).
+    # 2. The cline-rb global logger (see {Cline::Configuration#logger}), which is a standard ::Logger
+    #    outputting on $stdout by default.
+    #
+    # Loggers are not validated: it is the responsibility of the users to provide a valid logger.
+    # A logger must be thread-safe and should not raise exceptions.
     module Logger
       class << self
         # Sanitize some PTY output:
@@ -20,17 +31,11 @@ module Cline
         end
       end
 
-      # Log a message if debug was activated
+      # Get the logger to use to log messages of this object.
       #
-      # Parameters::
-      # @param msg [String, nil] Message to be displayed, or nil if the message is given lazily through a code block
-      # @yield Code returning a String for lazy evaluation
-      #   * Return [String] Debug message
-      def log_debug(msg = nil)
-        return unless Cline.config.debug
-
-        msg = yield if block_given?
-        puts "[CLINE DEBUG] - #{msg}"
+      # @return [#debug, #warn, #<<, #level=] The object's own logger if it has one, the cline-rb global logger otherwise
+      def logger
+        @logger || Cline.config.logger
       end
     end
   end

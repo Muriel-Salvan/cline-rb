@@ -187,4 +187,13 @@ describe Cline::SessionMessage, '.of_hash' do
     expect(tool_result.content[0].success).to be true
     expect(tool_result.content[0].extra_attributes).to eq('unknown_attribute' => 'kept')
   end
+
+  it 'logs the non deserializable attributes through the configured logger' do
+    first_message_with(
+      [{ type: 'tool_use', id: 'tool-1', name: 'run_commands', input: { commands: 42 } }]
+    )
+    expect(captured_logger.messages).to include(
+      a_string_starting_with('Cline: Unable to deserialize attribute')
+    )
+  end
 end

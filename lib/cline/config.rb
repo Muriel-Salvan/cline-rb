@@ -71,7 +71,8 @@ module Cline
 
     # Return a Cli instance that uses this config
     #
-    # @param kwargs [Hash{Symbol => Object}] Global options (see #Cli.COMMANDS[:global])
+    # @param kwargs [Hash{Symbol => Object}] Cli options: global options (see Cline::Cli.COMMANDS[:global])
+    #   as well as the Cli constructor options (`stdout_echo`, `logger`...)
     # @return [Cli] Cli instance that is running using this config
     def cli(**kwargs)
       Cli.new(config: dir, **kwargs)

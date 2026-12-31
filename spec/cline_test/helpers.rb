@@ -8,6 +8,7 @@ module ClineTest
     include GlobalSettings
     include GlobalState
     include Logs
+    include Logger
     include McpSettings
     include Os
     include Providers

@@ -88,10 +88,12 @@ module Cline
     # Constructor
     #
     # @param stdout_echo [Boolean] Do we echo stdout of Cline CLI?
+    # @param logger [#debug, #warn, #<<] Logger used to log messages
     # @param kwargs [Hash{Symbol => Object}] Global options (see COMMANDS[:global])
-    def initialize(stdout_echo: false, **kwargs)
+    def initialize(stdout_echo: false, logger: Cline.config.logger, **kwargs)
       @global_options = parse_global_options(**kwargs)
       @stdout_echo = stdout_echo
+      @logger = logger
       @config_dir = kwargs[:config]
       @cline_pid = nil
       # [Session] Session associated to this CLI run.
@@ -177,7 +179,7 @@ module Cline
                 # If CLI has not finished yet, the we have the session ID discovered already.
                 # So it means that if session_id is nil, there has been a problem (like core dump).
                 if session_id
-                  log_debug "Found Cline session ID #{session_id}"
+                  logger.debug("Found Cline session ID #{session_id}")
                   # First get Cline models
                   cline_models = config.data&.cline_models || Data.vscode&.cline_models
                   # Wait for the CLI to create the session for real
@@ -194,7 +196,7 @@ module Cline
                   usages = {}
                   @session&.monitor_messages(
                     on_message: proc do |message, last, previous_version|
-                      log_debug do
+                      logger.debug do
                         usages[message.ts] = message.usage if message.usage
                         last_usage = usages.values.last
                         prefix = "[#{message.timestamp.strftime('%H:%M:%S')}]#{
@@ -251,16 +253,16 @@ module Cline
     # Interrupt the running Cline command
     def interrupt
       if cline_pid
-        log_debug "Interrupt current command with PID #{cline_pid}"
+        logger.debug("Interrupt current command with PID #{cline_pid}")
         all_pids = [cline_pid] + get_child_pids_recursive(cline_pid)
-        log_debug "Found process tree PIDs: #{all_pids.join(', ')}"
+        logger.debug("Found process tree PIDs: #{all_pids.join(', ')}")
         @interrupted_on_purpose = true
         all_pids.reverse.each do |pid|
-          log_debug "Kill process #{pid}"
+          logger.debug("Kill process #{pid}")
           Utils::Os.kill(pid)
         end
       else
-        log_debug 'No Cline command started, so no need to interrupt anything'
+        logger.debug('No Cline command started, so no need to interrupt anything')
       end
     end
 
@@ -322,32 +324,32 @@ module Cline
         (command ? [command] : []) +
         @global_options +
         args
-      log_debug "Launch CLI `#{cmd}`..."
+      logger.debug("Launch CLI `#{cmd}`...")
       @interrupted_on_purpose = false
       stdout_lines = []
       exit_status = nil
       PTY.spawn(*cmd) do |reader, writer, pid|
         @cline_pid = pid
-        log_debug "Cline master process started with PID #{cline_pid}"
+        logger.debug("Cline master process started with PID #{cline_pid}")
         writer.write(stdin_data) if stdin_data
         on_start&.call(reader, writer, pid)
         begin
           reader.each_line do |line|
             stdout_lines << line
-            $stdout.write(Utils::Logger.sanitize_pty_output(line, colored: !Cline.config.debug)) if @stdout_echo
+            logger << Utils::Logger.sanitize_pty_output(line, colored: !Cline.config.debug) if @stdout_echo
             on_stdout&.call(line)
           end
         rescue Errno::EIO => e
           # Child process finished
-          log_debug "Cline master process (PID #{cline_pid}) got terminated: #{e.message}"
+          logger.debug("Cline master process (PID #{cline_pid}) got terminated: #{e.message}")
         end
         exit_status = Process::Status.wait.exitstatus
-        log_debug do
+        logger.debug do
           "Cline master process (PID #{cline_pid}) exited with status: #{exit_status}#{' (interrupted on purpose)' if @interrupted_on_purpose}"
         end
         @cline_pid = nil
         unless @stdout_echo
-          log_debug do
+          logger.debug do
             <<~EO_DEBUG
               ===== Cline CLI output BEGIN...
               #{Utils::Logger.sanitize_pty_output(stdout_lines.join)}
