@@ -210,6 +210,8 @@ puts result[:status]     # e.g. "completed"
 puts result[:error]      # Error log entry if status is "failed" or "cancelled"
 ```
 
+> **Long prompts:** When a prompt is too long to fit in the OS command-line limits, `Cli#task` writes it to a temporary `prompt.txt` file and passes the Cline CLI an instruction to read that file. The instruction includes the file's absolute path, byte size and number of lines, and tells the agent to read the whole file (in several chunks if its file reading tool truncates large files).
+
 #### Running a task with a specific model
 
 ```ruby
@@ -376,6 +378,8 @@ cli = Cline::Cli.new(stdout_echo: true, cwd: '/my/project')
 #### `Cli#task(prompt, on_message: nil, on_question: nil, monitoring_interval_secs: 1, **kwargs)`
 
 Start a task by sending a prompt to the Cline CLI. Returns `{ stdout:, message:, status:, error: }`.
+
+If the prompt is too long to fit in the OS command line, it is written to a temporary `prompt.txt` file and the CLI receives a read instruction containing the file's absolute path, byte size and number of lines so the agent can read all of it (using chunked reads if needed).
 
 ```ruby
 result = cli.task('Explain Ruby symbols in one sentence.', model: 'claude-sonnet-4-6')
@@ -919,6 +923,7 @@ Every domain object (settings, providers, sessions, tasks...) extends `Cline::Sc
 `Cline::Cli` ([cli.rb](https://github.com/Muriel-Salvan/cline-rb/blob/main/lib/cline/cli.rb)) wraps the Cline CLI binary using Ruby's `PTY.spawn`:
 
 - 🏗️ Builds command-line arguments from a declarative `COMMANDS` hash (global options + task/auth options).
+- 📝 **Long prompts** — prompts exceeding the OS command-line limits are written to a temporary `prompt.txt` file; the CLI receives a read instruction that includes the file's absolute path, byte size and line count so agents can read it completely (in chunks if needed).
 - 🔄 **Real-time monitoring** — streams stdout line-by-line via `reader.each_line`, calling `on_message`/`on_stdout` callbacks.
 - 🛑 **Interrupt support** — kills the entire Cline process tree recursively (using `Sys::ProcTable`).
 - 🧪 **Harvests results** — parses the last JSON output message, detects completion/failure/interactive-question states.

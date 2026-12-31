@@ -1,6 +1,26 @@
 require_relative 'shared_examples/cli_command_examples'
 
 describe Cline::Cli, '#task' do
+  # Validate that the prompt instruction given to the CLI references the prompt file with its size and number of lines
+  #
+  # @param prompt [String] The prompt content that was written to the prompt file
+  # @return [String] The prompt file path
+  def expect_prompt_file_instruction(prompt)
+    prompt_instruction = issued_commands.last[:command].last
+    nb_bytes = prompt.bytesize
+    nb_lines = prompt.lines.count
+    bytes_label = nb_bytes == 1 ? '1 byte' : "#{nb_bytes} bytes"
+    lines_label = nb_lines == 1 ? '1 line' : "#{nb_lines} lines"
+    expect(prompt_instruction).to include(
+      "This file is #{bytes_label} long and contains #{lines_label}.",
+      "read the file in several chunks until you have read all #{bytes_label} (#{lines_label})."
+    )
+    # Validate that it is an absolute path
+    file_path = prompt_instruction.match(/The user prompt is given to you in the file `([^`]+)`\./)[1]
+    expect(File.expand_path(file_path)).to eq file_path
+    file_path
+  end
+
   it_behaves_like(
     'a cli command',
     name: :task,
@@ -149,10 +169,17 @@ describe Cline::Cli, '#task' do
             { command: ['--config', /^.+$/, /^.+$/] }
           ]
           expect(result[:stdout]).to include "[PROMPT] #{'x' * 95}"
-          # Validate that it is an absolute path
-          file_path = issued_commands.last[:command].last.match(/The user prompt is given to you in the file `([^`]+)`\./)[1]
-          expect(File.expand_path(file_path)).to eq file_path
+          expect_prompt_file_instruction('x' * 95)
         end
+      end
+
+      it 'reports the size and number of lines of a multi-line prompt written to a temp file' do
+        prompt = (1..20).map { |line_idx| "#{line_idx}: #{'x' * 10}" }.join("\n")
+        cli_task(prompt:, stub_ignore_prompt: true)
+        expect_issued_commands [
+          { command: ['--config', /^.+$/, /^.+$/] }
+        ]
+        expect_prompt_file_instruction(prompt)
       end
 
       context 'when total command length fits but one argument exceeds the per-argument limit' do
@@ -176,8 +203,7 @@ describe Cline::Cli, '#task' do
               { command: ['--config', /^.+$/, /^.+$/] }
             ]
             expect(result[:stdout].gsub("\n", '')).to include "[PROMPT] #{'x' * 200_000}"
-            file_path = issued_commands.last[:command].last.match(/The user prompt is given to you in the file `([^`]+)`\./)[1]
-            expect(File.expand_path(file_path)).to eq file_path
+            expect_prompt_file_instruction('x' * 200_000)
           end
         end
       end
@@ -201,9 +227,7 @@ describe Cline::Cli, '#task' do
               { command: ['--config', /^.+$/, /^.+$/] }
             ]
             expect(result[:stdout]).to include "[PROMPT] #{'x' * 95}"
-            # Validate that it is an absolute path
-            file_path = issued_commands.last[:command].last.match(/The user prompt is given to you in the file `([^`]+)`\./)[1]
-            expect(File.expand_path(file_path)).to eq file_path
+            expect_prompt_file_instruction('x' * 95)
           end
         ensure
           FileUtils.rm_rf temp_config.temp_dir_root
@@ -240,9 +264,7 @@ describe Cline::Cli, '#task' do
           ]
           # Huge PTY output also inserts some new lines chars. Remove them to validate the output.
           expect(result[:stdout].gsub("\n", '')).to include "[PROMPT] #{'x' * 8200}"
-          # Validate that it is an absolute path
-          file_path = issued_commands.last[:command].last.match(/The user prompt is given to you in the file `([^`]+)`\./)[1]
-          expect(File.expand_path(file_path)).to eq file_path
+          expect_prompt_file_instruction('x' * 8200)
         end
       end
 
@@ -266,9 +288,7 @@ describe Cline::Cli, '#task' do
             ]
             # Huge PTY output also inserts some new lines chars. Remove them to validate the output.
             expect(result[:stdout].gsub("\n", '')).to include "[PROMPT] #{'x' * 8200}"
-            # Validate that it is an absolute path
-            file_path = issued_commands.last[:command].last.match(/The user prompt is given to you in the file `([^`]+)`\./)[1]
-            expect(File.expand_path(file_path)).to eq file_path
+            expect_prompt_file_instruction('x' * 8200)
           end
         ensure
           FileUtils.rm_rf temp_config.temp_dir_root
