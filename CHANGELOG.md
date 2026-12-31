@@ -1,3 +1,15 @@
+# [v2.4.1](https://github.com/Muriel-Salvan/cline-rb/compare/v2.4.0...v2.4.1) (2026-12-31 10:27:25)
+
+## Global changes
+### Patches
+
+* [fix(gemspec): add win32ole dependency for Windows platforms](https://github.com/Muriel-Salvan/cline-rb/commit/4c4bcc5b3d3da32e7126a41b8b1c6fa132e6eae0)
+
+## Changes for gemspec
+### Patches
+
+* [fix(gemspec): add win32ole dependency for Windows platforms](https://github.com/Muriel-Salvan/cline-rb/commit/4c4bcc5b3d3da32e7126a41b8b1c6fa132e6eae0)
+
 # [v2.4.0](https://github.com/Muriel-Salvan/cline-rb/compare/v2.3.4...v2.4.0) (2026-12-23 18:54:09)
 
 ### Features
