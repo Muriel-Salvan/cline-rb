@@ -111,6 +111,10 @@ module Cline
 
     # Start a task by sending a prompt
     #
+    # Prompts that are too long to fit in the OS command line are written to a temporary file. The CLI is then given an instruction
+    # to read that file, including its absolute path, byte size and number of lines so that agents can read its entire content
+    # (in several chunks if their file reading tool truncates large files).
+    #
     # @param prompt [String, nil] The prompt, or nil if none
     # @param on_message [#call, nil] Callback called for each new or updated message for the session of this prompt,
     #   or nil if none (see Session#monitor_message)
@@ -142,10 +146,7 @@ module Cline
             Utils::File.with_temp_dir do |tmp_dir|
               prompt_file = "#{tmp_dir}/prompt.txt"
               File.write(prompt_file, stripped_prompt)
-              run_block.call(
-                "The user prompt is given to you in the file `#{File.expand_path(prompt_file)}`. " \
-                  'You have to read it and treat its content as the user prompt.'
-              )
+              run_block.call(prompt_file_instruction(prompt_file, stripped_prompt))
             end
           end
         else
@@ -264,6 +265,23 @@ module Cline
     end
 
     private
+
+    # Build the instruction given to the CLI when the prompt is stored in a temporary file.
+    #
+    # @param prompt_file [String] Path to the prompt file
+    # @param prompt_content [String] Prompt content written to the file
+    # @return [String] The instruction providing the prompt file path, size and number of lines
+    def prompt_file_instruction(prompt_file, prompt_content)
+      nb_bytes = prompt_content.bytesize
+      nb_lines = prompt_content.each_line.count
+      bytes_label = nb_bytes == 1 ? '1 byte' : "#{nb_bytes} bytes"
+      lines_label = nb_lines == 1 ? '1 line' : "#{nb_lines} lines"
+      "The user prompt is given to you in the file `#{File.expand_path(prompt_file)}`. " \
+        "This file is #{bytes_label} long and contains #{lines_label}. " \
+        'You have to read it entirely and treat its content as the user prompt. ' \
+        'If your file reading tool truncates large files, read the file in several chunks ' \
+        "until you have read all #{bytes_label} (#{lines_label})."
+    end
 
     # Generate all methods that can parse kwargs to generate CLI options, for each known command.
     # Those methods are named parse_#{command}_options.
