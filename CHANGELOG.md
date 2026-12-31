@@ -1,3 +1,9 @@
+# [v2.6.0](https://github.com/Muriel-Salvan/cline-rb/compare/v2.5.0...v2.6.0) (2026-12-31 13:28:02)
+
+### Features
+
+* [feat: add pluggable logger via config.logger and Cli.new(logger:)](https://github.com/Muriel-Salvan/cline-rb/commit/860376ca3551c12c9c610033c9427ef7ba3e209d)
+
 # [v2.5.0](https://github.com/Muriel-Salvan/cline-rb/compare/v2.4.1...v2.5.0) (2026-12-31 12:56:44)
 
 ## Global changes
