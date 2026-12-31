@@ -1,3 +1,15 @@
+# [v2.5.0](https://github.com/Muriel-Salvan/cline-rb/compare/v2.4.1...v2.5.0) (2026-12-31 12:56:44)
+
+## Global changes
+### Patches
+
+* [feat(cli): add size and line count to long-prompt instruction](https://github.com/Muriel-Salvan/cline-rb/commit/2a5e8af6863533d166e907bbf2b2cf656aa71766)
+
+## Changes for cli
+### Features
+
+* [feat(cli): add size and line count to long-prompt instruction](https://github.com/Muriel-Salvan/cline-rb/commit/2a5e8af6863533d166e907bbf2b2cf656aa71766)
+
 # [v2.4.1](https://github.com/Muriel-Salvan/cline-rb/compare/v2.4.0...v2.4.1) (2026-12-31 10:27:25)
 
 ## Global changes
